@@ -1,3 +1,4 @@
+import queue
 import tkinter as tk
 from tkinter import ttk
 from app.estilo import colores, dimensiones
@@ -6,12 +7,17 @@ from app.componentes.encabezado import Encabezado
 from app.componentes.panel_camara import PanelCamara
 from app.componentes.panel_configuracion import PanelConfiguracion
 from logica.camera import Camera
+from logica.detector import Detector
+from logica.hilo_captura import HiloCaptura
 
 
 class PresenterAI:
     def __init__(self, root):
         self.root = root
         self.camera = Camera()
+        self.detector = None
+        self.hilo = None
+        self.video_activo = False
         self.video_activo = False
         self._configurar_ventana()
         self._construir_layout()
@@ -106,6 +112,12 @@ class PresenterAI:
         if not self.camera.abrir():
             return
 
+        if self.detector is None:
+            self.detector = Detector()
+
+        self.hilo = HiloCaptura(self.camera, self.detector)
+        self.hilo.start()
+        
         self.video_activo = True
         self.encabezado.set_estado(True)
         self.panel_configuracion.set_activo(True)
@@ -113,6 +125,12 @@ class PresenterAI:
 
     def _detener_video(self):
         self.video_activo = False
+
+        if self.hilo is not None:
+            self.hilo.detener()
+            self.hilo.join(timeout=1.0)
+            self.hilo = None
+
         self.camera.cerrar()
         self.panel_camara.mostrar_placeholder()
         self.encabezado.set_estado(False)
@@ -122,11 +140,14 @@ class PresenterAI:
         if not self.video_activo:
             return
 
-        frame = self.camera.leer()
-        if frame is not None:
-            self.panel_camara.mostrar_frame(frame)
+        try:
+            frame, caja = self.hilo.cola.get_nowait()
+        except queue.Empty:
+            self.root.after(15, self._actualizar_video)
+            return
 
-        self.root.after(30, self._actualizar_video)
+        self.panel_camara.mostrar_frame(frame, caja)
+        self.root.after(15, self._actualizar_video)
     
     def _cerrar(self):
         self._detener_video()

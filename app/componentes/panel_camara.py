@@ -71,12 +71,21 @@ class PanelCamara(tk.Frame):
             font=("Segoe UI", 9),
         ).pack(pady=(2, 0))
 
-    def mostrar_frame(self, frame):
+    def mostrar_frame(self, frame, caja=None):
         ancho = self.area_video.winfo_width()
         alto = self.area_video.winfo_height()
 
         if ancho < 2 or alto < 2:
             return
+
+        if caja is not None:
+            frame = frame.copy()
+            x1,y1,x2,y2 = caja
+            cv2.rectangle(frame, (x1,y1), (x2,y2), (80, 200, 120), 2)
+            cv2.putText(
+                frame, "EXPOSITOR", (x1, max(y1 - 8, 14)),
+                cv2.FONT_HERSHEY_SIMPLEX, 0.5, (80, 200, 120), 1,
+            )
 
         rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
         imagen = Image.fromarray(rgb)
