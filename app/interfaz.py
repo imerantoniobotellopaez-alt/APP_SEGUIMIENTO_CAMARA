@@ -15,8 +15,8 @@ class PresenterAI:
     def __init__(self, root):
         self.root = root
         self.camera = Camera()
-        self.detector = None
         self.hilo = None
+        self.modelo_anunciado = False
         self.video_activo = False
         self.video_activo = False
         self._configurar_ventana()
@@ -112,12 +112,10 @@ class PresenterAI:
         if not self.camera.abrir():
             return
 
-        if self.detector is None:
-            self.detector = Detector()
-
-        self.hilo = HiloCaptura(self.camera, self.detector)
+        self.modelo_anunciado = False
+        self.hilo = HiloCaptura(self.camera, Detector)
         self.hilo.start()
-        
+
         self.video_activo = True
         self.encabezado.set_estado(True)
         self.panel_configuracion.set_activo(True)
@@ -133,12 +131,21 @@ class PresenterAI:
 
         self.camera.cerrar()
         self.panel_camara.mostrar_placeholder()
-        self.encabezado.set_estado(False)
+        self.encabezado.set_estado("desconectada")
         self.panel_configuracion.set_activo(False)
 
     def _actualizar_video(self):
         if not self.video_activo:
             return
+
+        if self.hilo.error is not None:
+            self._detener_video()
+            self.encabezado.set_estado("error")
+            return
+
+        if self.hilo.modelo_listo and not self.modelo_anunciado:
+            self.modelo_anunciado = True
+            self.encabezado.set_estado("activa")
 
         try:
             frame, caja = self.hilo.cola.get_nowait()

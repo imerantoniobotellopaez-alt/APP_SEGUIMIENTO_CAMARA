@@ -33,3 +33,7 @@ for caja in cajas:
         f"clase={clase} conf={conf:.2f}"
         f"caja=({x1:.0f},{y1:.0f},{x2:.0f},{y2:.0f})"
     )
+
+cv2.imwrite("deteccion_prueba.jpg", resultados[0].plot())
+cam.cerrar()
+print("guardados frame_prueba.jpg y deteccion_prueba.jpg")

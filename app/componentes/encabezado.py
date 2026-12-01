@@ -60,10 +60,13 @@ class Encabezado(tk.Frame):
         )
         self.texto_estado.pack(side="left", padx=(0, 10), pady=5)
     
-    def set_estado(self, conectada):
-        if conectada:
-            self.punto_estado.configure(fg=colores["verde"])
-            self.texto_estado.configure(text="camara conectada")
-        else:
-            self.punto_estado.configure(fg=colores["texto_secundario"])
-            self.texto_estado.configure(text="camara desconectada")
+    def set_estado(self, estado):
+        estilos = {
+            "desconectada": ("camara desconectada", colores["texto_secundario"]),
+            "cargando": ("cargando modelo...", colores["amarrillo"]),
+            "activa": ("camara conectada", colores["verde"]),
+            "error": ("error de modelo", colores["rojo"]),
+        }
+        texto, color = estilos.get(estado, estilos["desconectada"])
+        self.punto_estado.configure(fg=color)
+        self.texto_estado.configure(text=texto)
