@@ -1,5 +1,6 @@
 import queue
 import tkinter as tk
+import time
 from tkinter import ttk
 from app.estilo import colores, dimensiones
 from app.componentes.sidebar import Sidebar
@@ -23,6 +24,7 @@ class PresenterAI:
         self._construir_layout()
         self._conectar_eventos()
         self.root.protocol("WM_DELETE_WINDOW", self._cerrar)
+        self._ultima_metrica = 0.0
 
     def _configurar_ventana(self):
         self.root.grid_rowconfigure(0, weight=1)
@@ -133,6 +135,8 @@ class PresenterAI:
         self.panel_camara.mostrar_placeholder()
         self.encabezado.set_estado("desconectada")
         self.panel_configuracion.set_activo(False)
+        self._ultima_metrica = 0.0
+        self.panel_configuracion.set_metricas(0, False)
 
     def _actualizar_video(self):
         if not self.video_activo:
@@ -146,6 +150,14 @@ class PresenterAI:
         if self.hilo.modelo_listo and not self.modelo_anunciado:
             self.modelo_anunciado = True
             self.encabezado.set_estado("activa")
+
+        ahora = time.monotonic()
+        if ahora - self._ultima_metrica >= 0.5:
+            self._ultima_metrica = ahora
+            self.panel_configuracion.set_metricas(
+                self.hilo.fps,
+                self.hilo.rastreador.caja is not None,
+            )
 
         try:
             frame, caja = self.hilo.cola.get_nowait()

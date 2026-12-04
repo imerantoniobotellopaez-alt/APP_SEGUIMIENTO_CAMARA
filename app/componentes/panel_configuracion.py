@@ -68,6 +68,19 @@ class PanelConfiguracion(tk.Frame):
             "Deteccion de expositor",
             "YOLO",
         )
+
+        self.lbl_fps = self._crear_fila(
+            contenedor,
+            "Rendimiento",
+            "0 FPS",
+        )
+
+        self.lbl_expositor = self._crear_fila(
+            contenedor,
+            "Expositor",
+            "sin detectar",
+            colores["texto_secundario"],
+        )
     
     def _crear_fila(self, parent, etiqueta, valor, color=None):
         fila = tk.Frame(parent, bg=colores["panel"])
@@ -84,13 +97,15 @@ class PanelConfiguracion(tk.Frame):
         badge = tk.Frame(fila, bg=colores["panel_secundario"])
         badge.pack(side="right")
 
-        tk.Label(
+        valor_label = tk.Label(
             badge,
             text=valor,
             bg=colores["panel_secundario"],
             fg=color or colores["texto"],
             font=("Segoe UI", 9, "bold"),
-        ).pack(padx=8, pady=3)
+        )
+        valor_label.pack(padx=8, pady=3)
+        return valor_label
 
     def _crear_botones(self):
         contenedor = tk.Frame(self, bg=colores["panel"])
@@ -120,3 +135,17 @@ class PanelConfiguracion(tk.Frame):
         self.btn_detener.configure(
             state="normal" if activo else "disable"
         )
+
+    def set_metricas(self, fps, detectando):
+        self.lbl_fps.configure(text=f"{fps:.0f} FPS")
+
+        if detectando:
+            self.lbl_expositor.configure(
+                text="detectado",
+                fg=colores["verde"],
+            )
+        else:
+            self.lbl_expositor.configure(
+                text="sin detectar",
+                fg=colores["texto_secundario"],
+            )
