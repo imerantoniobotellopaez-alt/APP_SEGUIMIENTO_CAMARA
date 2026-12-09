@@ -105,6 +105,9 @@ class PresenterAI:
         self.panel_configuracion.btn_detener.configure(
             command=self._detener_video
         )
+        self.panel_configuracion.btn_grabar.configure(
+            command=self._alternar_grabacion
+        )
 
     def _iniciar_video(self):
         if self.video_activo:
@@ -122,6 +125,7 @@ class PresenterAI:
         self.panel_configuracion.set_resolucion()
         self.encabezado.set_estado("cargando")
         self.panel_configuracion.set_activo(True)
+        self.panel_configuracion.set_grabando(False)
         self._actualizar_video()
 
     def _detener_video(self):
@@ -130,6 +134,7 @@ class PresenterAI:
         self.panel_configuracion.set_resolucion()
 
         if self.hilo is not None:
+            self.hilo.detener_grabacion()
             self.hilo.detener()
             self.hilo.join(timeout=1.0)
             self.hilo = None
@@ -138,8 +143,27 @@ class PresenterAI:
         self.panel_camara.mostrar_placeholder()
         self.encabezado.set_estado("desconectada")
         self.panel_configuracion.set_activo(False)
+        self.panel_configuracion.set_grabando(False)
         self._ultima_metrica = 0.0
         self.panel_configuracion.set_metricas(0, False)
+
+    def _alternar_grabacion(self):
+        if not self.video_activo or self.hilo is None:
+            return
+
+        if self.hilo.grabando:
+            self.hilo.detener_grabacion()
+            self.panel_configuracion.set_grabando(False)
+            return
+
+        ruta = self.hilo.iniciar_grabacion()
+        if ruta is None:
+            print("No se pudo iniciar la grabacion")
+            self.panel_configuracion.set_grabando(False)
+            return
+        self.panel_configuracion.set_grabando(True)
+        print(f"grabando en : {ruta}")
+
 
     def _actualizar_video(self):
         if not self.video_activo:
@@ -177,5 +201,7 @@ class PresenterAI:
         self.root.after(15, self._actualizar_video)
     
     def _cerrar(self):
-        self._detener_video()
-        self.root.destroy()
+        try:     
+            self._detener_video()
+        finally:
+            self.root.destroy()

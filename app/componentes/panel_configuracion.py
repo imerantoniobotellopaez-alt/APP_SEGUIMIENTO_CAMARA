@@ -86,6 +86,13 @@ class PanelConfiguracion(tk.Frame):
             "sin detectar",
             colores["texto_secundario"],
         )
+
+        self.lbl_grabacion = self._crear_fila(
+            contenedor,
+            "Grabacion",
+            "inactiva",
+            colores["texto_secundario"],
+        )
     
     def _crear_fila(self, parent, etiqueta, valor, color=None):
         fila = tk.Frame(parent, bg=colores["panel"])
@@ -133,11 +140,27 @@ class PanelConfiguracion(tk.Frame):
         )
         self.btn_detener.grid(row=0, column=1, sticky="ew", padx=(6, 0))
 
+        self.btn_grabar = ttk.Button(
+            contenedor,
+            text="● Grabar",
+            style="Secundario.TButton",
+        )
+        self.btn_grabar.grid(
+            row=1,
+            column=0,
+            columnspan=2,
+            sticky="ew",
+            pady=(8,4),
+        )
+
     def set_activo(self, activo):
         self.btn_iniciar.configure(
             state="disable" if activo else "normal"
         )
         self.btn_detener.configure(
+            state="normal" if activo else "disable"
+        )
+        self.btn_grabar.configure(
             state="normal" if activo else "disable"
         )
         self.lbl_seguimiento.configure(
@@ -154,6 +177,15 @@ class PanelConfiguracion(tk.Frame):
         }
         texto, color = estados.get(estado, estados["inactivo"])
         self.lbl_modelo.configure(text=texto, fg=color)
+    
+    def set_grabando(self, grabando):
+        self.btn_grabar.configure(
+            text="■ Detener Grabacion" if grabando else "● Grabar"
+        )
+        self.lbl_grabacion.configure(
+            text="grabando" if grabando else "inactiva",
+            fg=colores["rojo"] if grabando else colores ["texto_secundario"],
+        )
 
     def set_resolucion(self, ancho=None, alto=None):
         if ancho and alto:

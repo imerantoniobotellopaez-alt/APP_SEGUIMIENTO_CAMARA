@@ -1,11 +1,11 @@
 import os
-from datatime import datatime
+from datetime import datetime
 
 import cv2
 import numpy as np 
 
 class Grabador:
-    def __init__(self, ruta, ancho=1280, alto=72, fps=30):
+    def __init__(self, ruta, ancho=1280, alto=720, fps=30):
         self.ruta = ruta
         self.ancho = ancho
         self.alto = alto
@@ -62,5 +62,5 @@ class Grabador:
 
 def crear_ruta_grabacion(carpeta="grabaciones"):
     os.makedirs(carpeta, exist_ok=True)
-    nombre = datatime.now().strftime("grabacion_%Y%m%d_%H%M%S.mp4")
+    nombre = datetime.now().strftime("grabacion_%Y%m%d_%H%M%S.mp4")
     return os.path.join(carpeta, nombre)
