@@ -20,6 +20,7 @@ class HiloCaptura(threading.Thread):
         self.fps = 0.0
         self._frames = 0
         self._inicio_fps = None
+        self.resolucion = None
 
     @property
     def modelo_listo(self):
@@ -39,6 +40,9 @@ class HiloCaptura(threading.Thread):
             frame = self.camera.leer()
             if frame is None:
                 continue
+            if self.resolucion is None:
+                alto, ancho = frame.shape[:2]
+                self.resolucion = (ancho, alto)
             contador += 1
             if contador % self.cada == 0:
                 self.rastreador.actualizar(self.detector.detectar(frame))

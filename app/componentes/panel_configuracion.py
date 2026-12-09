@@ -26,7 +26,9 @@ class PanelConfiguracion(tk.Frame):
         contenedor.grid_columnconfigure(1, weight=1)
 
         self._crear_tarjeta(contenedor, 0, "Formato de salida", "16:9")
-        self._crear_tarjeta(contenedor, 1, "Resolucion", "1280 x 720")
+        self.lbl_resolucion = self._crear_tarjeta(
+            contenedor, 1, "Resolucion", "_"
+        )
 
     def _crear_tarjeta(self, parent, columna, etiqueta, valor):
         tarjeta = tk.Frame(parent, bg=colores["panel_secundario"])
@@ -45,28 +47,31 @@ class PanelConfiguracion(tk.Frame):
             font=("Segoe UI", 9),
         ).pack(anchor="w", padx=12, pady=(10, 0))
 
-        tk.Label(
+        valor_label = tk.Label(
             tarjeta,
             text=valor,
             bg=colores["panel_secundario"],
             fg=colores["texto"],
             font=("Segoe UI", 13, "bold"),
-        ).pack(anchor="w", padx=12, pady=(2, 10))
+        )
+        valor_label.pack(anchor="w", padx=12, pady=(2, 10))
+        return valor_label
 
     def _crear_estado(self):
         contenedor = tk.Frame(self, bg=colores["panel"])
         contenedor.pack(fill="x", padx=16, pady=(16, 8))
 
-        self._crear_fila(
+        self.lbl_seguimiento = self._crear_fila(
             contenedor,
             "seguimiento Automatico",
-            "Activado",
-            colores["verde"],
+            "Inactivov",
+            colores["texto_secundario"],
         )
-        self._crear_fila(
+        self.lbl_modelo = self._crear_fila(
             contenedor,
             "Deteccion de expositor",
-            "YOLO",
+            "en espera",
+            colores["texto_secundario"],
         )
 
         self.lbl_fps = self._crear_fila(
@@ -135,6 +140,26 @@ class PanelConfiguracion(tk.Frame):
         self.btn_detener.configure(
             state="normal" if activo else "disable"
         )
+        self.lbl_seguimiento.configure(
+            text="Activo" if activo else "Inactivo",
+            fg=colores["verde"] if activo else colores["texto_secundario"],
+        )
+
+    def set_modelo(self, estado):
+        estados = {
+            "cargando": ("cargando...", colores["amarillo"]),
+            "listo": ("YOLO", colores["verde"]),
+            "error": ("error", colores["rojo"]),
+            "inactivo": ("en espera", colores["texto_secundario"]),
+        }
+        texto, color = estados.get(estado, estados["inactivo"])
+        self.lbl_modelo.configure(text=texto, fg=color)
+
+    def set_resolucion(self, ancho=None, alto=None):
+        if ancho and alto:
+            self.lbl_resolucion.configure(text=f"{ancho} x {alto}")
+        else:
+            self.lbl_resolucion.configure(text="_")
 
     def set_metricas(self, fps, detectando):
         self.lbl_fps.configure(text=f"{fps:.0f} FPS")

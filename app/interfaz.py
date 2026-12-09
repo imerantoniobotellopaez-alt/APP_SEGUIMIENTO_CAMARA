@@ -19,7 +19,6 @@ class PresenterAI:
         self.hilo = None
         self.modelo_anunciado = False
         self.video_activo = False
-        self.video_activo = False
         self._configurar_ventana()
         self._construir_layout()
         self._conectar_eventos()
@@ -119,12 +118,16 @@ class PresenterAI:
         self.hilo.start()
 
         self.video_activo = True
-        self.encabezado.set_estado(True)
+        self.panel_configuracion.set_modelo("cargando")
+        self.panel_configuracion.set_resolucion()
+        self.encabezado.set_estado("cargando")
         self.panel_configuracion.set_activo(True)
         self._actualizar_video()
 
     def _detener_video(self):
         self.video_activo = False
+        self.panel_configuracion.set_modelo("inactivo")
+        self.panel_configuracion.set_resolucion()
 
         if self.hilo is not None:
             self.hilo.detener()
@@ -145,11 +148,13 @@ class PresenterAI:
         if self.hilo.error is not None:
             self._detener_video()
             self.encabezado.set_estado("error")
+            self.panel_configuracion.set_modelo("error")
             return
 
         if self.hilo.modelo_listo and not self.modelo_anunciado:
             self.modelo_anunciado = True
             self.encabezado.set_estado("activa")
+            self.panel_configuracion.set_modelo("listo")
 
         ahora = time.monotonic()
         if ahora - self._ultima_metrica >= 0.5:
@@ -158,6 +163,9 @@ class PresenterAI:
                 self.hilo.fps,
                 self.hilo.rastreador.caja is not None,
             )
+
+            if self.hilo.resolucion is not None:
+                self.panel_configuracion.set_resolucion(*self.hilo.resolucion)
 
         try:
             frame, caja = self.hilo.cola.get_nowait()

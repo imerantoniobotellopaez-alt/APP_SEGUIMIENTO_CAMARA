@@ -10,7 +10,11 @@ class PanelCamara(tk.Frame):
         self._crear_area_video()
 
     def _crear_area_video(self):
-        self.area_video = tk.Frame(self, bg=colores["video_fondo"])
+        self.area_video = tk.Frame(self, 
+            bg=colores["video_fondo"],
+            highlightthickness=1,
+            highlightbackground=colores["borde"],
+        )
         self.area_video.place(
             relx=0.5, 
             rely=0.5, 
@@ -22,6 +26,29 @@ class PanelCamara(tk.Frame):
 
         self.bind("<Configure>", self._ajustar_ratio)
         self._crear_placeholder()
+        self._crear_badge()
+    
+    def _crear_badge(self):
+        self.badge_vivo = tk.Frame(
+            self.area_video,
+            bg=colores["panel_secundario"],
+        )
+
+        tk.Label(
+            self.badge_vivo,
+            text="●",
+            bg=colores["panel_secundario"],
+            fg=colores["rojo"],
+            font=("Segoe UI", 8),
+        ).pack(side="left", padx=(9,4), pady=4)
+
+        tk.Label(
+            self.badge_vivo,
+            text="EN VIVO",
+            bg=colores["panel_secundario"],
+            fg=colores["texto"],
+            font=("Segoe UI", 8, "bold"),
+        ).pack(side="left", padx=(0, 10), pady=4)
 
     def _ajustar_ratio(self, evento):
         margen = dimensiones["padding"]
@@ -97,7 +124,12 @@ class PanelCamara(tk.Frame):
         if self.placeholder.winfo_ismapped():
             self.placeholder.place_forget()
 
+        if not self.badge_vivo.winfo_ismapped():
+            self.badge_vivo.place(x=12, y=12)
+            self.badge_vivo.lift()
+
     def mostrar_placeholder(self):
+        self.badge_vivo.place_forget()
         self.image_tk = None
         self.video_label.configure(image="")
         self.placeholder.place(relx=0.5, rely=0.5, anchor="center")

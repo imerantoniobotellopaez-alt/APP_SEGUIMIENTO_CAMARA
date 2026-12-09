@@ -43,99 +43,53 @@ class Sidebar(tk.Frame):
         ).pack(side="left", padx=(8, 0))
 
     def _crear_navegacion(self):
-        items = [
-            ("◉", "Inicio", True),
-            ("▣", "Seguimiento", False),
-            ("⚙", "Ajustes", False),
-        ]
-        for icono, texto, activo in items:
-            self._crear_item(icono, texto, activo)
+        tk.Label(
+            self,
+            text="MENU",
+            bg=colores["panel"],
+            fg=colores["texto_secundario"],
+            font=("Segoe UI", 8, "bold"),
+        ).pack(anchor="w", padx=22, pady=(0, 6))
 
-    def _crear_item(self, icono, texto, activo=False):
-        fondo = colores["azul"] if activo else colores["panel"]
-        color = colores["texto"] if activo else colores["texto_secundario"]
+        self._crear_item("▣", "Seguimiento")
 
-        fila = tk.Frame(
-            self, 
-            bg=fondo, 
-            cursor="hand2"
-        )
-        fila.pack(
-            fill="x", 
-            padx=10, 
-            pady=2
-        )
+    def _crear_item(self, icono, texto):
+        fila = tk.Frame(self, bg=colores["azul"])
+        fila.pack(fill="x", padx=10, pady=2)
 
-        etiqueta_icono = tk.Label(
+        tk.Label( 
             fila,
-            text=icono,
-            bg=fondo,
-            fg=color,
-            font=("Segoe UI", 12),
-        )
-        etiqueta_icono.pack(
-            side="left", 
-            padx=(12, 10), 
-            pady=10
-        )
+            text=icono, 
+            bg=colores["azul"],
+            fg=colores["texto"], 
+            font=("Segoe UI", 12)
+        ).pack(side="left", padx=(12, 10), pady=10)
 
-        etiqueta_texto = tk.Label(
+        tk.Label( 
             fila,
             text=texto,
-            bg=fondo,
-            fg=color,
+            bg=colores["azul"],
+            fg=colores["texto"],
             font=("Segoe UI", 11),
-        )
-        etiqueta_texto.pack(
-            side="left"
-        )     
-
-        self._items[texto] = {
-            "widgets": (
-                fila, 
-                etiqueta_icono,
-                etiqueta_texto    
-            ),
-            "activo": activo,
-        }
-
-        for widget in (fila, etiqueta_icono, etiqueta_texto):
-            widget.bind(
-                "<Enter>",
-                lambda evento, t=texto: self._resaltar(t, True),
-            )
-            widget.bind(
-                "<Leave>",
-                lambda evento, t=texto: self._resaltar(t, False)
-            )
-
-    def _resaltar(self, texto, encima):
-        item = self._items[texto]
-
-        if item["activo"]:
-            return
-
-        fondo = colores["panel_hover"] if encima else colores["panel"]
-        for widget in item["widgets"]:
-            widget.configure(bg=fondo)
+        ).pack(side="left")
         
 
     def _crear_pie(self):
         tk.Label(
             self,
-            text="V0.1  Presenter",
+            text="V0.1 Presenter",
             bg=colores["panel"],
             fg=colores["texto_secundario"],
             font=("Segoe UI", 9),
-        ).pack(side="bottom", pady=(0,16))
+        ).pack(side="bottom", pady=(0, 16))
 
         tk.Frame(
             self,
             bg=colores["borde"],
             height=1,
         ).pack(
-            side="bottom", 
-            fill="x", 
-            padx=16, 
-            pady=(0, 12)
+            side="bottom",
+            fill="x",
+            padx=16,
+            pady=(0, 12),
         )
