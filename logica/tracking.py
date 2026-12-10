@@ -29,18 +29,27 @@ class  Rastreador:
             return None
         return tuple(int(round(v)) for v in self._caja)
 
-def calcular_recorte(caja, ancho, alto, ratio=16 / 9, margen=0.35):
+ENCUADRES = {
+    "Plano general": (1.0, 0.35),
+    "Cuerpo completo": (1.0, 0.05),
+    "Hasta rodillas": (0.85, 0.05),
+    "Hasta medio muslo": (0.75, 0.05),
+    "Hasta cintura": (0.65, 0.05),
+}
+
+def calcular_recorte(caja, ancho, alto, ratio=16 / 9, margen=0.35, fraccion_cuerpo=1.0):
     x1, y1, x2, y2 = caja
-    centro_x = (x1 + x2) / 2
-    centro_y = (y1 + y2) / 2
 
     ancho_persona = x2 - x1
     alto_persona = y2 - y1
 
-    ancho_ventana = max(
-        ancho_persona * (1 + margen),
-        alto_persona * (1 + margen) * ratio,
-    )
+    alto_util = alto_persona * fraccion_cuerpo
+    centro_x = (x1 + x2) / 2
+    centro_y = y1 + alto_util / 2
+
+    alto_ventana = alto_util * (1 + margen)
+    ancho_ventana = alto_ventana * ratio
+    ancho_ventana = max(ancho_ventana, ancho_persona * (1 + margen))
     alto_ventana = ancho_ventana / ratio
 
     if ancho_ventana > ancho:

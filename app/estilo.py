@@ -35,6 +35,33 @@ def aplicar_estilo(root):
         "TFrame", 
         background=colores["fondo"]
     )
+    
+    root.option_add("*TCombobox*Listbox.background", colores["panel_secundario"])
+    root.option_add("*TCombobox*Listbox.foreground", colores["texto"])
+    root.option_add("*TCombobox*Listbox.selectBackground", colores["azul"])
+    root.option_add("*TCombobox*Listbox.selectForeground", colores["texto"])
+
+    estilo.configure(
+        "Config.TCombobox",
+        fieldbackground=colores["panel_secundario"],
+        background=colores["panel_secundario"],
+        foreground=colores["texto"],
+        arrowcolor=colores["texto"],
+        bordercolor=colores["borde"],
+        lighcolor=colores["borde"],
+        darkcolor=colores["borde"],
+        font=("Segoe UI", 10),
+        padding=6,
+    )
+    estilo.map(
+        "Config.TCombobox",
+        fieldbackground=[("readonly", colores["panel_secundario"])],
+        foreground=[("readonly", colores["texto"])],
+        selectbackground=[("readonly", colores["panel_secundario"])],
+        selectforeground=[("readonly", colores["texto"])],
+        background=[("active", colores)]
+    )
+    
     # botones
     fuente_boton = ("Segoe UI", 10, "bold")
     

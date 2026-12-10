@@ -108,6 +108,7 @@ class PresenterAI:
         self.panel_configuracion.btn_grabar.configure(
             command=self._alternar_grabacion
         )
+        self.panel_configuracion.al_cambiar_encuadre = self.al_cambiar_encuadre
 
     def _iniciar_video(self):
         if self.video_activo:
@@ -117,7 +118,11 @@ class PresenterAI:
             return
 
         self.modelo_anunciado = False
-        self.hilo = HiloCaptura(self.camera, Detector)
+        self.hilo = HiloCaptura(
+            self.camera, 
+            Detector, 
+            encuadre=self.panel_configuracion.combo_encuadre.get(),
+        )
         self.hilo.start()
 
         self.video_activo = True
@@ -146,6 +151,10 @@ class PresenterAI:
         self.panel_configuracion.set_grabando(False)
         self._ultima_metrica = 0.0
         self.panel_configuracion.set_metricas(0, False)
+    
+    def _cambiar_encuadre(self, nombre):
+        if self.hilo is not None:
+            self.hilo.cambiar_encuadre(nombre)
 
     def _alternar_grabacion(self):
         if not self.video_activo or self.hilo is None:

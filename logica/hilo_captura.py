@@ -1,12 +1,13 @@
 import queue
 import threading
 import time
-from logica.tracking import Rastreador, calcular_recorte
+from logica.tracking import Rastreador, calcular_recorte, ENCUADRES
 from logica.grabador import Grabador, crear_ruta_grabacion
 from logica.camera import detectar_area_util
 
 class HiloCaptura(threading.Thread):
-    def __init__(self, camera, crear_detector, cada=10):
+    def __init__(self, camera, crear_detector, cada=10,
+                encuadre="Hasta medio muslo"):
         super().__init__(daemon=True)
         self.camera = camera
         self.crear_detector = crear_detector
@@ -17,6 +18,7 @@ class HiloCaptura(threading.Thread):
         self._parar = threading.Event()
         self.rastreador = Rastreador()
         self.encuadre_centro = 0.18
+        self.encuadre = encuadre
         self.encuadre_tamaño = 0.05
         self._area_util = None
         self._recorte = None
@@ -71,6 +73,10 @@ class HiloCaptura(threading.Thread):
 
     def detener(self): 
         self._parar.set()
+    
+    def cambiar_encuadre(self, nombre):
+        if nombre in ENCUADRES:
+            self.encuadre = nombre
 
     def iniciar_grabacion(self):
         with self._lock_grabacion:
@@ -78,10 +84,22 @@ class HiloCaptura(threading.Thread):
                 return None
             
             fps = round(self.fps) if self.fps >= 1 else 30
+            alto_fuente = self.resolucion[1] if self.resolucion else 720
+
+            if alto_fuente >= 1080:
+                ancho_salida, alto_salida = 1920, 1080
+            else:
+                ancho_salida, alto_salida = 1280, 720
 
             try:
-                self.grabador = Grabador(crear_ruta_grabacion(), fps=fps)
-            except Exception:
+                self.grabador = Grabador(
+                    crear_ruta_grabacion(), 
+                    ancho=ancho_salida,
+                    alto=alto_salida,
+                    fps=fps,
+                )
+            except Exception as error:
+                print(f"Error al iniciar la grabacion: {error}")
                 self.grabador = None
                 return None
             
@@ -96,7 +114,7 @@ class HiloCaptura(threading.Thread):
 
     def _grabar(self, frame):
         with self._lock_grabacion:
-            if self. grabador is not None:
+            if self.grabador is not None:
                 self.grabador.escribir(frame)
 
     def _quitar_bordes_negros(self, frame):
@@ -115,7 +133,18 @@ class HiloCaptura(threading.Thread):
             return frame, None
 
         alto, ancho = frame.shape[:2]
-        x1, y1, x2, y2 = calcular_recorte(caja, ancho, alto)
+        
+        fraccion, margen = ENCUADRES.get(
+            self.encuadre,
+            ENCUADRES["Hasta medio muslo"],
+        )
+        x1, y1, x2, y2 = calcular_recorte(
+            caja,
+            ancho,
+            alto,
+            margen=margen,
+            fraccion_cuerpo=fraccion,
+        )
         
         centro_objetivo = ((x1 + x2) / 2, (y1 + y2) / 2)
         tamaño_objetivo = (x2 - x1, y2 - y1)

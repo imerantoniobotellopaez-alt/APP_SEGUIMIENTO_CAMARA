@@ -1,11 +1,14 @@
 import tkinter as tk
 from tkinter import ttk 
 from app.estilo import colores
+from logica.tracking import ENCUADRES
 
 class PanelConfiguracion(tk.Frame):
     def __init__(self, parent):
+        self.al_cambiar_encuadre = None
         super().__init__(parent, bg=colores["panel"])
         self._crear_tarjetas()
+        self._crear_encuadre()
         self._crear_estado()
         self._crear_botones()
         self.set_activo(False)
@@ -29,6 +32,33 @@ class PanelConfiguracion(tk.Frame):
         self.lbl_resolucion = self._crear_tarjeta(
             contenedor, 1, "Resolucion", "_"
         )
+
+    def _crear_encuadre(self):
+        tk.Label(
+            self,
+            text="encuadre",
+            bg=colores["panel"],
+            fg=colores["texto_secundario"],
+            font=("Segoe UI", 9),
+        ).pack(anchor="w", padx=16, pady=(14,4))
+
+        self.combo_encuadre = ttk.Combobox(
+            self, 
+            values=list(ENCUADRES.keys()),
+            state="readonly",
+            style="Config.TCombobox",
+        )
+        self.combo_encuadre.set("Hasta medio muslo")
+        self.combo_encuadre.pack(fill="x", padx=16)
+        self.combo_encuadre.bind(
+            "<<ComboboxSelectd>>",
+            self._notificar_encuadre,
+        )
+
+    def _notificar_encuadre(self, event=None):
+        if self.al_cambiar_encuadre is not None:
+            self.al_cambiar_encuadre(self.combo_encuadre.get())
+
 
     def _crear_tarjeta(self, parent, columna, etiqueta, valor):
         tarjeta = tk.Frame(parent, bg=colores["panel_secundario"])
