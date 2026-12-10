@@ -51,7 +51,7 @@ class PanelConfiguracion(tk.Frame):
         self.combo_encuadre.set("Hasta medio muslo")
         self.combo_encuadre.pack(fill="x", padx=16)
         self.combo_encuadre.bind(
-            "<<ComboboxSelectd>>",
+            "<<ComboboxSelected>>",
             self._notificar_encuadre,
         )
 

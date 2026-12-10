@@ -1,4 +1,5 @@
 import tkinter as tk
+from tkinter import ttk
 from app.estilo import colores, dimensiones
 
 class Sidebar(tk.Frame):
@@ -10,8 +11,10 @@ class Sidebar(tk.Frame):
         )
         self.pack_propagate(False)
         self._items = {}
+        self.al_procesar_video = None
         self._crear_logo()
         self._crear_navegacion()
+        self._crear_video()
         self._crear_pie()
         
     
@@ -73,6 +76,64 @@ class Sidebar(tk.Frame):
             font=("Segoe UI", 11),
         ).pack(side="left")
         
+    def _crear_video(self):
+        tk.Label(
+            self,
+            text="PROCESAR VIDEO",
+            bg=colores["panel"],
+            fg=colores["texto_secundario"],
+            font=("Segoe UI", 8, "bold"),
+        ).pack(anchor="w", padx=22, pady=(22, 6))
+
+        self.btn_video = ttk.Button(
+            self, 
+            text="Seleccionar video...",
+            style="Secundario.TButton",
+            command=self._accion_video
+        )
+        self.btn_video.pack(fill="x", padx=12)
+
+        self.barra_video = ttk.Progressbar(
+            self,
+            mode="determinate",
+            maximum=100,
+            style="Video.Horizontal.TProgressbar",
+        )
+        self.barra_video.pack(fill="x", padx=12, pady=(10, 0))
+        
+        self.lbl_video = tk.Label(
+            self,
+            text="sin video seleccionado",
+            bg=colores["panel"],
+            fg=colores["texto_secundario"],
+            font=("Segoe UI", 8),
+            anchor="w",
+            justify="left",
+            wraplength=190,
+        )
+        self.lbl_video.pack(fill="x", padx=12, pady=(5, 0))
+
+    def _accion_video(self):
+        if self.al_procesar_video is not None:
+            self.al_procesar_video()
+
+    def set_procesando(self, procesando):
+        self.btn_video.configure(
+            text=(
+                "Cancelar procesamiento"
+                if procesando
+                else "Seleccionar video..."
+            )
+        )
+
+    def set_progreso_video(self, progreso, texto=None, color=None):
+        self.barra_video["value"] = max(0.0, min(progreso, 1.0)) * 100
+
+        if texto is not None:
+            self.lbl_video.configure(
+                text=texto,
+                fg=color or colores["texto_secundario"],
+            )
 
     def _crear_pie(self):
         tk.Label(

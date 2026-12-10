@@ -108,7 +108,7 @@ class PresenterAI:
         self.panel_configuracion.btn_grabar.configure(
             command=self._alternar_grabacion
         )
-        self.panel_configuracion.al_cambiar_encuadre = self.al_cambiar_encuadre
+        self.panel_configuracion.al_cambiar_encuadre = self._cambiar_encuadre
 
     def _iniciar_video(self):
         if self.video_activo:
