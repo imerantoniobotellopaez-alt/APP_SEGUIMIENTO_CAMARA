@@ -11,9 +11,13 @@ from logica.detector import Detector
 from logica.grabador import Grabador
 from logica.tracking import (
     ENCUADRES,
+    FORMATOS,
     EncuadreSuave,
     Rastreador,
     elegir_expositor,
+    minimo_alto_ventana,
+    ratio_formato,
+    tamano_salida,
 )
 
 
@@ -36,6 +40,7 @@ class ProcesadorVideo(threading.Thread):
         caja_inicial=None,
         detector=None,
         nitidez=0.4,
+        formato="16:9",
     ):
         super().__init__(daemon=True)
 
@@ -44,6 +49,7 @@ class ProcesadorVideo(threading.Thread):
         self.encuadre = (
             encuadre if encuadre in ENCUADRES else "Hasta medio muslo"
         )
+        self.formato = formato if formato in FORMATOS else "16:9"
         self.detecciones_por_segundo = max(0.5, detecciones_por_segundo)
         self.caja_inicial = caja_inicial
         self.detector = detector
@@ -68,6 +74,11 @@ class ProcesadorVideo(threading.Thread):
     def cambiar_encuadre(self, nombre):
         if nombre in ENCUADRES:
             self.encuadre = nombre
+
+    def cambiar_formato(self, formato):
+        if formato in FORMATOS and formato != self.formato:
+            self.formato = formato
+            self._encuadre_suave.reiniciar()
 
     def detener(self):
         self._parar.set()
@@ -98,8 +109,10 @@ class ProcesadorVideo(threading.Thread):
             primer_frame = self._recortar_bordes(primer_frame, area_util)
             alto, _ = primer_frame.shape[:2]
 
-            alto_salida = 1080 if alto >= 1080 else 720
-            ancho_salida = int(round(alto_salida * 16 / 9))
+            ancho_salida, alto_salida = tamano_salida(
+                alto,
+                self.formato,
+            )
 
             self.estado = "cargando detector"
             detector = self.detector
@@ -241,6 +254,8 @@ class ProcesadorVideo(threading.Thread):
             caja,
             fraccion,
             margen,
+            ratio=ratio_formato(self.formato),
+            minimo_alto=minimo_alto_ventana(alto, self.formato),
         )
         x1, y1, ancho_ventana, alto_ventana = ventana
 

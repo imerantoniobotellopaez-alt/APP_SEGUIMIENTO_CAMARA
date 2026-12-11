@@ -2,6 +2,14 @@ import tkinter as tk
 import cv2
 from PIL import Image, ImageOps, ImageTk
 from app.estilo import colores, dimensiones
+from logica.tracking import ratio_formato
+
+
+class _EventoRedimension:
+    def __init__(self, width, height):
+        self.width = width
+        self.height = height
+
 
 class PanelCamara(tk.Frame):
     def __init__(self, parent):
@@ -10,6 +18,7 @@ class PanelCamara(tk.Frame):
         self.al_hacer_clic = None
         self._frame_mostrado = None
         self._ajuste_actual = "fit"
+        self.ratio = dimensiones["preview_ratio"]
         self._crear_area_video()
 
     def _crear_area_video(self):
@@ -63,16 +72,29 @@ class PanelCamara(tk.Frame):
             return
 
         ancho = ancho_disponible
-        alto = ancho / dimensiones["preview_ratio"]
+        alto = ancho / self.ratio
 
         if alto > alto_disponible:
             alto = alto_disponible
-            ancho = alto * dimensiones["preview_ratio"]
+            ancho = alto * self.ratio
 
         self.area_video.place_configure(
             width=int(ancho),
             height=int(alto),
         )
+
+    def set_formato(self, formato):
+        ratio = ratio_formato(formato)
+        if abs(ratio - self.ratio) < 1e-6:
+            return
+
+        self.ratio = ratio
+        ancho = self.winfo_width()
+        alto = self.winfo_height()
+        if ancho > 1 and alto > 1:
+            self._ajustar_ratio(
+                _EventoRedimension(ancho, alto)
+            )
     
     def _crear_placeholder(self):
         self.placeholder = tk.Frame(self.area_video, bg=colores["video_fondo"])

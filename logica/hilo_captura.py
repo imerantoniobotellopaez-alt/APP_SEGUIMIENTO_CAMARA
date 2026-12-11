@@ -10,16 +10,20 @@ from logica.camera import detectar_area_util
 from logica.grabador import Grabador, crear_ruta_grabacion
 from logica.tracking import (
     ENCUADRES,
+    FORMATOS,
     EncuadreSuave,
     Rastreador,
     elegir_expositor,
     elegir_por_punto,
+    minimo_alto_ventana,
+    ratio_formato,
+    tamano_salida,
 )
 
 
 class HiloCaptura(threading.Thread):
     def __init__(self, camera, crear_detector, cada=10,
-                encuadre="Hasta medio muslo"):
+                encuadre="Hasta medio muslo", formato="16:9"):
         super().__init__(daemon=True)
         self.camera = camera
         self.crear_detector = crear_detector
@@ -33,6 +37,7 @@ class HiloCaptura(threading.Thread):
             anticipacion=0.5,
         )
         self.encuadre = encuadre
+        self.formato = formato if formato in FORMATOS else "16:9"
         self.encuadre_suave = EncuadreSuave()
         self._area_util = None
         self._ultima_caja = None
@@ -209,6 +214,11 @@ class HiloCaptura(threading.Thread):
         if nombre in ENCUADRES:
             self.encuadre = nombre
 
+    def cambiar_formato(self, formato):
+        if formato in FORMATOS and formato != self.formato:
+            self.formato = formato
+            self.encuadre_suave.reiniciar()
+
     def iniciar_grabacion(self):
         with self._lock_grabacion:
             if self.grabador is not None or self.grabador_audio is not None:
@@ -217,10 +227,10 @@ class HiloCaptura(threading.Thread):
             fps = round(self.fps) if 20 <= self.fps <= 120 else 30
             alto_fuente = self.resolucion[1] if self.resolucion else 720
 
-            if alto_fuente >= 1080:
-                ancho_salida, alto_salida = 1920, 1080
-            else:
-                ancho_salida, alto_salida = 1280, 720
+            ancho_salida, alto_salida = tamano_salida(
+                alto_fuente,
+                self.formato,
+            )
 
             ruta_final = crear_ruta_grabacion()
             ruta_video = ruta_final
@@ -241,6 +251,7 @@ class HiloCaptura(threading.Thread):
                     ancho=ancho_salida,
                     alto=alto_salida,
                     fps=fps,
+                    nitidez=0.3 if self.formato == "9:16" else 0.0,
                 )
             except Exception as error:
                 print(f"Error al iniciar la grabacion: {error}")
@@ -356,6 +367,8 @@ class HiloCaptura(threading.Thread):
             caja,
             fraccion,
             margen,
+            ratio=ratio_formato(self.formato),
+            minimo_alto=minimo_alto_ventana(alto, self.formato),
         )
         x1, y1, ancho_ventana, alto_ventana = ventana
         x2 = x1 + ancho_ventana
