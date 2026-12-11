@@ -5,18 +5,26 @@ from datetime import datetime
 
 import cv2
 
+from logica.audio import conservar_audio
 from logica.camera import detectar_area_util
 from logica.detector import Detector
 from logica.grabador import Grabador
-from logica.tracking import ENCUADRES, Rastreador, calcular_recorte
+from logica.tracking import (
+    ENCUADRES,
+    EncuadreSuave,
+    Rastreador,
+    elegir_expositor,
+)
 
-def crear_ruta_video_procesado(ruta_entrada, carpeta="grabacion"):
+
+def crear_ruta_video_procesado(ruta_entrada, carpeta="grabaciones"):
     os.makedirs(carpeta, exist_ok=True)
 
     base = os.path.splitext(os.path.basename(ruta_entrada))[0]
     marca = datetime.now().strftime("%Y%m%d_%H%M%S")
     nombre = f"{base}_expositor_{marca}.mp4"
     return os.path.join(carpeta, nombre)
+
 
 class ProcesadorVideo(threading.Thread):
     def __init__(
@@ -25,6 +33,9 @@ class ProcesadorVideo(threading.Thread):
         ruta_salida=None,
         encuadre="Hasta medio muslo",
         detecciones_por_segundo=4.0,
+        caja_inicial=None,
+        detector=None,
+        nitidez=0.4,
     ):
         super().__init__(daemon=True)
 
@@ -34,12 +45,17 @@ class ProcesadorVideo(threading.Thread):
             encuadre if encuadre in ENCUADRES else "Hasta medio muslo"
         )
         self.detecciones_por_segundo = max(0.5, detecciones_por_segundo)
+        self.caja_inicial = caja_inicial
+        self.detector = detector
+        self.nitidez = max(0.0, float(nitidez))
+        self.fijado = caja_inicial is not None
 
         self.progreso = 0.0
         self.estado = "en espera"
         self.error = None
         self.terminado = False
         self.cancelado = False
+        self.audio_conservado = False
         self.frames_totales = 0
         self.frames_procesados = 0
         self.detecciones = 0
@@ -47,10 +63,7 @@ class ProcesadorVideo(threading.Thread):
         self.cola_preview = queue.Queue(maxsize=1)
         self._parar = threading.Event()
 
-        self._centro = None
-        self._tamaño = None
-        self._suavizado_centro = 0.18
-        self._suavizado_tamaño = 0.05
+        self._encuadre_suave = EncuadreSuave()
 
     def cambiar_encuadre(self, nombre):
         if nombre in ENCUADRES:
@@ -67,7 +80,7 @@ class ProcesadorVideo(threading.Thread):
             self.estado = "abriendo video"
             captura = cv2.VideoCapture(self.ruta_entrada)
             if not captura.isOpened():
-                raise RuntimeError("No se pudo abrir el video seleccionado")
+                raise RuntimeError("No se pudo abrir el video seleccionado.")
 
             fps = captura.get(cv2.CAP_PROP_FPS)
             if not fps or fps <= 0 or fps > 120:
@@ -89,8 +102,13 @@ class ProcesadorVideo(threading.Thread):
             ancho_salida = int(round(alto_salida * 16 / 9))
 
             self.estado = "cargando detector"
-            detector = Detector()
-            rastreador = Rastreador()
+            detector = self.detector
+            if detector is None:
+                detector = Detector(confianza=0.25, imgsz=960)
+            rastreador = Rastreador(
+                adaptativo=True,
+                anticipacion=0.5,
+            )
             cada = max(
                 1,
                 int(round(fps / self.detecciones_por_segundo)),
@@ -102,11 +120,16 @@ class ProcesadorVideo(threading.Thread):
                 ancho=ancho_salida,
                 alto=alto_salida,
                 fps=round(fps, 2),
+                nitidez=self.nitidez,
             )
 
             frame = primer_frame
             ultima_caja = None
             contador = 0
+
+            if self.caja_inicial is not None:
+                rastreador.actualizar(self.caja_inicial)
+                ultima_caja = self.caja_inicial
 
             while not self._parar.is_set():
                 if contador > 0:
@@ -115,29 +138,49 @@ class ProcesadorVideo(threading.Thread):
                         break
                     frame = self._recortar_bordes(frame, area_util)
 
-                if contador % cada ==0:
-                    deteccion = detector.detectar(frame)
+                if contador % cada == 0:
+                    referencia = rastreador.caja or ultima_caja
+                    detecciones = detector.detectar_todas(frame)
+                    deteccion = elegir_expositor(
+                        detecciones,
+                        referencia,
+                        estricto=self.fijado,
+                    )
                     if deteccion is not None:
                         self.detecciones += 1
                     rastreador.actualizar(deteccion)
 
-                caja = rastreador.caja
+                caja = rastreador.caja_flotante
                 if caja is not None:
                     ultima_caja = caja
+                elif self.fijado:
+                    caja = ultima_caja
 
-                recorte = self._encuadrar(frame, ultima_caja)
+                recorte = self._encuadrar(frame, caja)
                 grabador.escribir(recorte)
 
                 if contador % 8 == 0:
                     self._publicar_preview(recorte)
 
-                contador += 1 
+                contador += 1
                 self.frames_procesados = contador
                 if self.frames_totales > 0:
                     self.progreso = min(
                         contador / self.frames_totales,
                         1.0,
                     )
+
+            if grabador is not None:
+                grabador.cerrar()
+                grabador = None
+
+            if not self._parar.is_set():
+                self.progreso = 1.0
+                self.estado = "conservando audio"
+                self.audio_conservado = conservar_audio(
+                    self.ruta_salida,
+                    self.ruta_entrada,
+                )
 
             if self._parar.is_set():
                 self.cancelado = True
@@ -163,7 +206,7 @@ class ProcesadorVideo(threading.Thread):
                     pass
 
             self.terminado = True
-    
+
     def _publicar_preview(self, frame):
         try:
             self.cola_preview.put_nowait(frame)
@@ -192,42 +235,13 @@ class ProcesadorVideo(threading.Thread):
             return frame
 
         fraccion, margen = ENCUADRES[self.encuadre]
-        x1, y1, x2, y2 = calcular_recorte(
+        ventana = self._encuadre_suave.calcular(
+            ancho,
+            alto,
             caja,
-            ancho,
-            alto,
-            margen=margen,
-            fraccion_cuerpo=fraccion,
-        )    
-
-        centro_objetivo = ((x1 + x2) / 2.0 (y1 + y2) / 2.0)
-        tamaño_objetivo = (float(x2 - x1), float(y2 - y1))
-
-        if self._centro is None:
-            self._centro = centro_objetivo
-            self._tamaño = tamaño_objetivo
-        else:
-            self._centro = tuple(
-                actual + (nuevo - actual) * self._suavizado_centro
-                for actual, nuevo in zip(self._centro, centro_objetivo)
-            )
-            self._tamaño = tuple(
-                actual + (nuevo - actual) * self._suavizado_tamaño
-                for actual, nuevo in zip(self._tamaño, tamaño_objetivo)
-            )
-
-        ancho_ventana = min(
-            max(int(round(self._tamaño[0])), 16),
-            ancho,
+            fraccion,
+            margen,
         )
-        alto_ventana = min(
-            max(int(round(self._tamaño[1])), 16),
-            alto,
-        )
-
-        x1 = int(round(self._centro[0] - ancho_ventana / 2))
-        y1 = int(round(self._centro[1] - alto_ventana / 2))
-        x1 = max(0, min(x1, ancho - ancho_ventana))
-        y1 = max(0, min(y1, alto - alto_ventana))
+        x1, y1, ancho_ventana, alto_ventana = ventana
 
         return frame[y1:y1 + alto_ventana, x1:x1 + ancho_ventana]

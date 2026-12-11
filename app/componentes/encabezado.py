@@ -75,6 +75,13 @@ class Encabezado(tk.Frame):
             "cargando": ("cargando modelo...", colores["amarillo"]),
             "activa": ("camara conectada", colores["verde"]),
             "error": ("error de modelo", colores["rojo"]),
+            "procesando": ("procesando video...", colores["amarillo"]),
+            "video_listo": ("video procesado", colores["verde"]),
+            "video_error": ("error al procesar video", colores["rojo"]),
+            "video_cancelado": (
+                "procesamiento cancelado",
+                colores["texto_secundario"],
+            ),
         }
         texto, color = estilos.get(estado, estilos["desconectada"])
         self.punto_estado.configure(fg=color)

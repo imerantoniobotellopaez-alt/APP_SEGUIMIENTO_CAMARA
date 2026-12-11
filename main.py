@@ -1,4 +1,5 @@
 import ctypes
+import multiprocessing
 import tkinter as tk
 from app.estilo import aplicar_estilo
 from app.interfaz import PresenterAI
@@ -24,4 +25,5 @@ def main():
     root.mainloop()
 
 if __name__ == "__main__":
+    multiprocessing.freeze_support()
     main()

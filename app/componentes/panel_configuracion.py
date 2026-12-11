@@ -208,14 +208,19 @@ class PanelConfiguracion(tk.Frame):
         texto, color = estados.get(estado, estados["inactivo"])
         self.lbl_modelo.configure(text=texto, fg=color)
     
-    def set_grabando(self, grabando):
+    def set_grabando(self, grabando, con_audio=True):
         self.btn_grabar.configure(
             text="■ Detener Grabacion" if grabando else "● Grabar"
         )
-        self.lbl_grabacion.configure(
-            text="grabando" if grabando else "inactiva",
-            fg=colores["rojo"] if grabando else colores ["texto_secundario"],
-        )
+
+        if grabando:
+            texto = "grabando + audio" if con_audio else "grabando sin audio"
+            color = colores["rojo"] if con_audio else colores["amarillo"]
+        else:
+            texto = "inactiva"
+            color = colores["texto_secundario"]
+
+        self.lbl_grabacion.configure(text=texto, fg=color)
 
     def set_resolucion(self, ancho=None, alto=None):
         if ancho and alto:
@@ -236,3 +241,11 @@ class PanelConfiguracion(tk.Frame):
                 text="sin detectar",
                 fg=colores["texto_secundario"],
             )
+
+    def set_procesando(self, procesando):
+        if procesando:
+            self.btn_iniciar.configure(state="disable")
+            self.btn_detener.configure(state="disable")
+            self.btn_grabar.configure(state="disable")
+        else:
+            self.set_activo(False)

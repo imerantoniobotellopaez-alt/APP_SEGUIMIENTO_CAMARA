@@ -7,6 +7,9 @@ class PanelCamara(tk.Frame):
     def __init__(self, parent):
         super().__init__(parent, bg=colores["panel"])
         self.image_tk = None
+        self.al_hacer_clic = None
+        self._frame_mostrado = None
+        self._ajuste_actual = "fit"
         self._crear_area_video()
 
     def _crear_area_video(self):
@@ -23,6 +26,7 @@ class PanelCamara(tk.Frame):
 
         self.video_label = tk.Label(self.area_video, bg=colores["video_fondo"])
         self.video_label.place(x=0, y=0, relwidth=1, relheight=1)
+        self.video_label.bind("<Button-1>", self._clic_video)
 
         self.bind("<Configure>", self._ajustar_ratio)
         self._crear_placeholder()
@@ -98,7 +102,7 @@ class PanelCamara(tk.Frame):
             font=("Segoe UI", 9),
         ).pack(pady=(2, 0))
 
-    def mostrar_frame(self, frame, caja=None):
+    def mostrar_frame(self, frame, caja=None, en_vivo=True, ajuste="fit"):
         ancho = self.area_video.winfo_width()
         alto = self.area_video.winfo_height()
 
@@ -114,9 +118,29 @@ class PanelCamara(tk.Frame):
                 cv2.FONT_HERSHEY_SIMPLEX, 0.5, (80, 200, 120), 1,
             )
 
+        self._frame_mostrado = frame
+        self._ajuste_actual = ajuste
+
         rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
         imagen = Image.fromarray(rgb)
-        imagen = ImageOps.fit(imagen, (ancho, alto), Image.LANCZOS)
+
+        alto_f, ancho_f = frame.shape[:2]
+        if ancho_f * alto_f > ancho * alto:
+            metodo = Image.BILINEAR
+        else:
+            metodo = Image.LANCZOS
+
+        if ajuste == "pad":
+            imagen = ImageOps.pad(
+                imagen,
+                (ancho, alto),
+                color=(0, 0, 0),
+                method=metodo,
+            )
+            self.video_label.configure(cursor="crosshair")
+        else:
+            imagen = ImageOps.fit(imagen, (ancho, alto), metodo)
+            self.video_label.configure(cursor="")
 
         self.image_tk = ImageTk.PhotoImage(imagen)
         self.video_label.configure(image=self.image_tk)
@@ -124,13 +148,52 @@ class PanelCamara(tk.Frame):
         if self.placeholder.winfo_ismapped():
             self.placeholder.place_forget()
 
-        if not self.badge_vivo.winfo_ismapped():
-            self.badge_vivo.place(x=12, y=12)
-            self.badge_vivo.lift()
+        if en_vivo:
+            if not self.badge_vivo.winfo_ismapped():
+                self.badge_vivo.place(x=12, y=12)
+                self.badge_vivo.lift()
+        else:
+            self.badge_vivo.place_forget
+
+    def _clic_video(self, evento):
+        if self.al_hacer_clic is None or self._frame_mostrado is None:
+            return
+
+        punto = self._mapear_clic(evento.x, evento.y)
+        if punto is not None:
+            self.al_hacer_clic(punto)
+
+    def _mapear_clic(self, x, y):
+        alto_f, ancho_f = self._frame_mostrado.shape[:2]
+        ancho_d = self.area_video.winfo_width()
+        alto_d = self.area_video.winfo_height()
+
+        if ancho_f <= 0 or alto_f <= 0 or ancho_d <= 1 or alto_d <= 1:
+            return None
+
+        if self._ajuste_actual == "pad":
+            escala = min(ancho_d / ancho_f, alto_d / alto_f)
+            offset_x = (ancho_d - ancho_f * escala) / 2.0
+            offset_y = (alto_d - alto_f * escala) / 2.0
+            px = (x - offset_x) / escala
+            py = (y - offset_y) / escala
+        else:
+            escala = max(ancho_d / ancho_f, alto_d / alto_f)
+            ancho_visible = ancho_d / escala
+            alto_visible = alto_d / escala
+            izquierda = (ancho_f - ancho_visible) / 2.0
+            arriba = (alto_f - alto_visible) / 2.0
+            px = izquierda + x / escala
+            py = arriba + y / escala
+
+        px = max(0.0, min(px, ancho_f - 1.0))
+        py = max(0.0, min(py, alto_f - 1.0))
+        return (px, py)
 
     def mostrar_placeholder(self):
         self.badge_vivo.place_forget()
         self.image_tk = None
-        self.video_label.configure(image="")
+        self._frame_mostrado = None
+        self.video_label.configure(image="", cursor="")
         self.placeholder.place(relx=0.5, rely=0.5, anchor="center")
         self.placeholder.lift()

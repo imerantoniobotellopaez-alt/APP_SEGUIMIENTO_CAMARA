@@ -62,6 +62,16 @@ def aplicar_estilo(root):
         background=[("active", colores)]
     )
     
+    estilo.configure(
+        "Video.Horizontal.TProgressbar",
+        troughcolor=colores["panel_secundario"],
+        background=colores["azul"],
+        bordercolor=colores["verde"],
+        lighcolor=colores["azul"],
+        darkcolor=colores["azul"],
+        thickness=8,
+    )
+
     # botones
     fuente_boton = ("Segoe UI", 10, "bold")
     

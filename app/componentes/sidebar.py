@@ -12,8 +12,10 @@ class Sidebar(tk.Frame):
         self.pack_propagate(False)
         self._items = {}
         self.al_procesar_video = None
+        self.al_elegir_expositor = None
         self._crear_logo()
         self._crear_navegacion()
+        self._crear_expositor()
         self._crear_video()
         self._crear_pie()
         
@@ -75,6 +77,51 @@ class Sidebar(tk.Frame):
             fg=colores["texto"],
             font=("Segoe UI", 11),
         ).pack(side="left")
+
+    def _crear_expositor(self):
+        tk.Label(
+            self,
+            text="EXPOSITOR",
+            bg=colores["panel"],
+            fg=colores["texto_secundario"],
+            font=("Segoe UI", 8, "bold"),
+        ).pack(anchor="w", padx=22, pady=(18, 6))
+
+        self.btn_expositor = ttk.Button(
+            self,
+            text="Elegir expositor",
+            style="Secundario.TButton",
+            state="disable",
+            command=self._accion_expositor,
+        )
+        self.btn_expositor.pack(fill="x", padx=12)
+
+        self.lbl_expositor = tk.Label(
+            self,
+            text="automático",
+            bg=colores["panel"],
+            fg=colores["texto_secundario"],
+            font=("Segoe UI", 8),
+            anchor="w",
+        )
+        self.lbl_expositor.pack(fill="x", padx=12, pady=(4, 0))
+
+    def _accion_expositor(self):
+        if self.al_elegir_expositor is not None:
+            self.al_elegir_expositor()
+
+    def set_expositor_activo(self, activo):
+        self.btn_expositor.configure(
+            state="normal" if activo else "disable"
+        )
+
+    def set_modo_expositor(self, texto, color=None, boton=None):
+        self.lbl_expositor.configure(
+            text=texto,
+            fg=color or colores["texto_secundario"],
+        )
+        if boton is not None:
+            self.btn_expositor.configure(text=boton)
         
     def _crear_video(self):
         tk.Label(

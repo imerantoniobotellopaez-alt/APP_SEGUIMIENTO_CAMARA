@@ -1,0 +1,23 @@
+206 INFO: PyInstaller: 6.22.3, contrib hooks: 2026.11
+206 INFO: Python: 3.14.2
+228 INFO: Platform: Windows-11-10.0.26300-SP0
+228 INFO: Python environment: C:\Users\User\Downloads\presenter_AI\.venv
+230 INFO: Removing temporary files and cleaning cache in C:\Users\User\AppData\Local\pyinstaller
+[31m[1mrequirements:[0m Ultralytics requirement ['lap>=0.5.12'] not found, attempting AutoUpdate...
+Resolved 2 packages in 425ms
+Downloading lap (1.4MiB)
+ Downloaded lap
+Prepared 1 package in 261ms
+Installed 1 package in 12ms
+ + lap==0.5.14
+
+[31m[1mrequirements:[0m AutoUpdate success  1.0s
+WARNING [31m[1mrequirements:[0m [1mRestart runtime or rerun command for updates to take effect[0m
+
+1777 WARNING: Failed to collect submodules for 'torch.utils.tensorboard' because importing 'torch.utils.tensorboard' raised: ModuleNotFoundError: No module named 'tensorboard'
+C:\Users\User\Downloads\presenter_AI\.venv\Lib\site-packages\PyInstaller\utils\hooks\__init__.py:665: DeprecationWarning: `torch.distributed._sharding_spec` will be deprecated, use `torch.distributed._shard.sharding_spec` instead
+  __import__(name)
+C:\Users\User\Downloads\presenter_AI\.venv\Lib\site-packages\PyInstaller\utils\hooks\__init__.py:665: DeprecationWarning: `torch.distributed._sharded_tensor` will be deprecated, use `torch.distributed._shard.sharded_tensor` instead
+  __import__(name)
+C:\Users\User\Downloads\presenter_AI\.venv\Lib\site-packages\PyInstaller\utils\hooks\__init__.py:665: DeprecationWarning: `torch.distributed._shard.checkpoint` will be deprecated, use `torch.distributed.checkpoint` instead
+  __import__(name)

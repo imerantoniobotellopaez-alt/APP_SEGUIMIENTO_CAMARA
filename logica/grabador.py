@@ -4,11 +4,27 @@ from datetime import datetime
 import cv2
 import numpy as np 
 
+
+def realzar_nitidez(frame, intensidad=0.4, radio=1.0):
+    if intensidad <= 0:
+        return frame
+
+    desenfoque = cv2.GaussianBlur(frame, (0, 0), radio)
+    return cv2.addWeighted(
+        frame,
+        1.0 + intensidad,
+        desenfoque,
+        -intensidad,
+        0,
+    )
+
+
 class Grabador:
-    def __init__(self, ruta, ancho=1280, alto=720, fps=30):
+    def __init__(self, ruta, ancho=1280, alto=720, fps=30, nitidez=0.0):
         self.ruta = ruta
         self.ancho = ancho
         self.alto = alto
+        self.nitidez = nitidez
         self._writer = cv2.VideoWriter(
             ruta,
             cv2.VideoWriter_fourcc(*'mp4v'),
@@ -41,8 +57,9 @@ class Grabador:
             return
 
         frame = self._recortar_a_ratio(frame)
+        ampliando = frame.shape[1] < self.ancho
         interpolacion = (
-            cv2.INTER_AREA if frame.shape[1] > self.ancho else cv2.INTER_LINEAR
+            cv2.INTER_AREA if not ampliando else cv2.INTER_LANCZOS4
         )
 
         if frame.shape[1] != self.ancho or frame.shape[0] != self.alto:
@@ -51,7 +68,10 @@ class Grabador:
                 (self.ancho, self.alto),
                 interpolation=interpolacion,
             )
-        
+
+        if ampliando and self.nitidez > 0:
+            frame = realzar_nitidez(frame, self.nitidez)
+
         frame = np.ascontiguousarray(frame)
         self._writer.write(frame)
 
