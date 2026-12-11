@@ -6,9 +6,11 @@ from logica.tracking import ENCUADRES
 class PanelConfiguracion(tk.Frame):
     def __init__(self, parent):
         self.al_cambiar_encuadre = None
+        self.al_cambiar_formato = None
         super().__init__(parent, bg=colores["panel"])
         self._crear_tarjetas()
         self._crear_encuadre()
+        self._crear_formato()
         self._crear_estado()
         self._crear_botones()
         self.set_activo(False)
@@ -28,7 +30,9 @@ class PanelConfiguracion(tk.Frame):
         contenedor.grid_columnconfigure(0, weight=1)
         contenedor.grid_columnconfigure(1, weight=1)
 
-        self._crear_tarjeta(contenedor, 0, "Formato de salida", "16:9")
+        self.lbl_formato = self._crear_tarjeta(
+            contenedor, 0, "Formato de salida", "9:16"
+        )
         self.lbl_resolucion = self._crear_tarjeta(
             contenedor, 1, "Resolucion", "_"
         )
@@ -58,6 +62,40 @@ class PanelConfiguracion(tk.Frame):
     def _notificar_encuadre(self, event=None):
         if self.al_cambiar_encuadre is not None:
             self.al_cambiar_encuadre(self.combo_encuadre.get())
+
+    def _crear_formato(self):
+        tk.Label(
+            self,
+            text="formato de salida",
+            bg=colores["panel"],
+            fg=colores["texto_secundario"],
+            font=("Segoe UI", 9),
+        ).pack(anchor="w", padx=16, pady=(10, 4))
+
+        self.combo_formato = ttk.Combobox(
+            self,
+            values=["16:9", "9:16"],
+            state="readonly",
+            style="Config.TCombobox",
+        )
+        self.combo_formato.set("9:16")
+        self.combo_formato.pack(fill="x", padx=16)
+        self.combo_formato.bind(
+            "<<ComboboxSelected>>",
+            self._notificar_formato,
+        )
+
+    def _notificar_formato(self, event=None):
+        formato = self.combo_formato.get()
+        self.lbl_formato.configure(text=formato)
+        if self.al_cambiar_formato is not None:
+            self.al_cambiar_formato(formato)
+
+    def set_formato(self, formato):
+        if formato not in ("16:9", "9:16"):
+            formato = "16:9"
+        self.combo_formato.set(formato)
+        self.lbl_formato.configure(text=formato)
 
 
     def _crear_tarjeta(self, parent, columna, etiqueta, valor):
@@ -193,6 +231,9 @@ class PanelConfiguracion(tk.Frame):
         self.btn_grabar.configure(
             state="normal" if activo else "disable"
         )
+        self.combo_formato.configure(
+            state="disable" if activo else "readonly"
+        )
         self.lbl_seguimiento.configure(
             text="Activo" if activo else "Inactivo",
             fg=colores["verde"] if activo else colores["texto_secundario"],
@@ -247,5 +288,6 @@ class PanelConfiguracion(tk.Frame):
             self.btn_iniciar.configure(state="disable")
             self.btn_detener.configure(state="disable")
             self.btn_grabar.configure(state="disable")
+            self.combo_formato.configure(state="disable")
         else:
             self.set_activo(False)

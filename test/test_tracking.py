@@ -7,6 +7,8 @@ from logica.tracking import (
     calcular_recorte,
     elegir_expositor,
     elegir_por_punto,
+    ratio_formato,
+    tamano_salida,
 )
 
 
@@ -72,6 +74,25 @@ def test_recorte_se_pega_al_borde_izquierdo():
     assert x1 == 0
     assert x2 == 640
     assert y2 - y1 == 360
+
+
+def test_recorte_vertical_es_9_16():
+    x1, y1, x2, y2 = calcular_recorte(
+        (260, 80, 380, 500),
+        640,
+        480,
+        ratio=9 / 16,
+    )
+    assert x1 >= 0 and y1 >= 0
+    assert x2 <= 640 and y2 <= 480
+    assert abs((x2 - x1) / (y2 - y1) - 9 / 16) < 0.02
+
+
+def test_tamano_salida_vertical():
+    assert ratio_formato("9:16") == 9 / 16
+    assert tamano_salida(1440, "9:16") == (1080, 1920)
+    assert tamano_salida(720, "9:16") == (720, 1280)
+    assert tamano_salida(1440, "16:9") == (1920, 1080)
 
 
 def test_elegir_expositor_mantiene_al_mismo():

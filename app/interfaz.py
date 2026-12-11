@@ -16,6 +16,7 @@ from logica.camera import Camera, detectar_area_util
 from logica.detector import Detector
 from logica.hilo_captura import HiloCaptura
 from logica.procesador_video import ProcesadorVideo
+from logica.tracking import tamano_salida
 
 class PresenterAI:
     def __init__(self, root):
@@ -26,6 +27,7 @@ class PresenterAI:
         self.modelo_anunciado = False
         self.video_activo = False
         self._estado_expositor = None
+        self._formato_salida = "9:16"
         self._configurar_ventana()
         self._construir_layout()
         self._conectar_eventos()
@@ -104,6 +106,7 @@ class PresenterAI:
             sticky="nsew",
             padx=(8, 0),     
         )
+        self.panel_camara.set_formato(self._formato_salida)
 
     def _conectar_eventos(self):
         self.panel_configuracion.btn_iniciar.configure(
@@ -116,6 +119,7 @@ class PresenterAI:
             command=self._alternar_grabacion
         )
         self.panel_configuracion.al_cambiar_encuadre = self._cambiar_encuadre
+        self.panel_configuracion.al_cambiar_formato = self._cambiar_formato
         self.sidebar.al_procesar_video = self._accion_video
         self.sidebar.al_elegir_expositor = self._elegir_expositor
         self.panel_camara.al_hacer_clic = self._clic_en_video
@@ -128,10 +132,13 @@ class PresenterAI:
             return
 
         self.modelo_anunciado = False
+        self._formato_salida = self.panel_configuracion.combo_formato.get()
+        self.panel_camara.set_formato(self._formato_salida)
         self.hilo = HiloCaptura(
             self.camera, 
             lambda: Detector(confianza=0.25, imgsz=960),
             encuadre=self.panel_configuracion.combo_encuadre.get(),
+            formato=self._formato_salida,
         )
         self.hilo.start()
 
@@ -182,6 +189,11 @@ class PresenterAI:
 
         if self.procesador is not None:
             self.procesador.cambiar_encuadre(nombre)
+
+    def _cambiar_formato(self, formato):
+        self._formato_salida = formato
+        if self.hilo is None and self.procesador is None:
+            self.panel_camara.set_formato(formato)
 
     def _alternar_grabacion(self):
         if not self.video_activo or self.hilo is None:
@@ -371,7 +383,10 @@ class PresenterAI:
             encuadre=self.panel_configuracion.combo_encuadre.get(),
             caja_inicial=caja_inicial,
             detector=detector,
+            formato=self.panel_configuracion.combo_formato.get(),
         )
+        self._formato_salida = self.panel_configuracion.combo_formato.get()
+        self.panel_camara.set_formato(self._formato_salida)
         self.sidebar.set_procesando(True)
         self.panel_configuracion.set_procesando(True)
         self.sidebar.set_progreso_video(
@@ -512,7 +527,12 @@ class PresenterAI:
             )
 
             if self.hilo.resolucion is not None:
-                self.panel_configuracion.set_resolucion(*self.hilo.resolucion)
+                ancho_f, alto_f = self.hilo.resolucion
+                ancho_s, alto_s = tamano_salida(
+                    alto_f,
+                    self._formato_salida,
+                )
+                self.panel_configuracion.set_resolucion(ancho_s, alto_s)
 
         try:
             frame, caja = self.hilo.cola.get_nowait()
@@ -520,6 +540,10 @@ class PresenterAI:
             self.root.after(15, self._actualizar_video)
             return
 
+        formato_preview = (
+            "16:9" if self.hilo.modo_seleccion else self._formato_salida
+        )
+        self.panel_camara.set_formato(formato_preview)
         self.panel_camara.mostrar_frame(
             frame,
             caja,

@@ -113,8 +113,47 @@ ENCUADRES = {
     "Hasta cintura": (0.65, 0.05),
 }
 
+FORMATOS = {
+    "16:9": 16 / 9,
+    "9:16": 9 / 16,
+}
 
-def calcular_recorte(caja, ancho, alto, ratio=16 / 9, margen=0.35, fraccion_cuerpo=1.0):
+MAX_AMPLIACION_VERTICAL = 2.5
+
+
+def ratio_formato(nombre):
+    return FORMATOS.get(nombre, FORMATOS["16:9"])
+
+
+def tamano_salida(alto_fuente, formato="16:9"):
+    vertical = formato == "9:16"
+
+    if alto_fuente >= 1080:
+        return (1080, 1920) if vertical else (1920, 1080)
+
+    return (720, 1280) if vertical else (1280, 720)
+
+
+def minimo_alto_ventana(alto_fuente, formato="16:9"):
+    if formato != "9:16":
+        return 0.0
+
+    _, alto_salida = tamano_salida(alto_fuente, formato)
+    return min(
+        float(alto_fuente),
+        alto_salida / MAX_AMPLIACION_VERTICAL,
+    )
+
+
+def calcular_recorte(
+    caja,
+    ancho,
+    alto,
+    ratio=16 / 9,
+    margen=0.35,
+    fraccion_cuerpo=1.0,
+    minimo_alto=0.0,
+):
     x1, y1, x2, y2 = caja
 
     ancho_persona = x2 - x1
@@ -124,7 +163,7 @@ def calcular_recorte(caja, ancho, alto, ratio=16 / 9, margen=0.35, fraccion_cuer
     centro_x = (x1 + x2) / 2
     centro_y = y1 + alto_util / 2
 
-    alto_ventana = alto_util * (1 + margen)
+    alto_ventana = max(alto_util * (1 + margen), minimo_alto)
     ancho_ventana = alto_ventana * ratio
     ancho_ventana = max(ancho_ventana, ancho_persona * (1 + margen))
     alto_ventana = ancho_ventana / ratio
@@ -170,7 +209,16 @@ class EncuadreSuave:
         self._tamano = None
         self._crop = None
 
-    def calcular(self, ancho, alto, caja, fraccion, margen):
+    def calcular(
+        self,
+        ancho,
+        alto,
+        caja,
+        fraccion,
+        margen,
+        ratio=16 / 9,
+        minimo_alto=0.0,
+    ):
         if caja is None:
             return None
 
@@ -178,8 +226,10 @@ class EncuadreSuave:
             caja,
             ancho,
             alto,
+            ratio=ratio,
             margen=margen,
             fraccion_cuerpo=fraccion,
+            minimo_alto=minimo_alto,
         )
         centro_objetivo = ((x1 + x2) / 2.0, (y1 + y2) / 2.0)
         tamano_objetivo = (x2 - x1, y2 - y1)
