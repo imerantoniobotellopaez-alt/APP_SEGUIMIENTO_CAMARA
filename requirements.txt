@@ -2,3 +2,5 @@ opencv-python
 pillow
 ultralytics
 pytest
+sounddevice
+imageio-ffmpeg
